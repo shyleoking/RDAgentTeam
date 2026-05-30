@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RD Agent Team 工作台</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">RD Agent Team</p>
+        <h1>开发团队智能体工作台</h1>
+      </div>
+      <div class="status-pill" id="statusText">正在加载项目</div>
+    </header>
+
+    <main class="app-shell">
+      <aside class="sidebar">
+        <section class="panel input-panel">
+          <div class="section-heading">
+            <h2>新建项目</h2>
+          </div>
+          <label for="messageInput">用户需求</label>
+          <textarea id="messageInput" rows="8">客户想做一个银行信用卡营销活动分析，要看哪些客户适合推权益包，并生成活动执行计划、团队任务、甘特图、每日催办话术和周报。</textarea>
+          <div class="actions">
+            <button id="createProjectBtn" type="button">创建项目</button>
+          </div>
+          <p class="hint">创建后会自动刷新左侧项目列表，并打开项目详情。</p>
+        </section>
+
+        <section class="panel project-list-panel">
+          <div class="section-heading">
+            <h2>项目列表</h2>
+            <button id="reloadProjectsBtn" class="ghost-button" type="button">刷新</button>
+          </div>
+          <div id="projectList" class="project-list empty">暂无项目</div>
+        </section>
+
+        <section class="panel model-config-panel">
+          <div class="section-heading">
+            <h2>模型配置</h2>
+          </div>
+          <label class="switch-row" for="llmEnabled">
+            <input id="llmEnabled" type="checkbox" />
+            <span>启用 LLM</span>
+          </label>
+          <label for="llmProvider">Provider</label>
+          <select id="llmProvider">
+            <option value="rule">rule</option>
+            <option value="mock">mock</option>
+            <option value="openai">openai</option>
+            <option value="dashscope">dashscope</option>
+          </select>
+          <label for="llmModel">Model</label>
+          <input id="llmModel" list="llmModelOptions" />
+          <datalist id="llmModelOptions">
+            <option value="mock">mock</option>
+            <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+            <option value="qwen-turbo">qwen-turbo</option>
+          </datalist>
+          <label for="llmApiKey">API Key</label>
+          <input id="llmApiKey" type="password" autocomplete="off" />
+          <div class="key-meta" id="llmKeyMeta">Key：--</div>
+          <div class="actions">
+            <button id="saveLlmSettingsBtn" type="button">保存配置</button>
+            <button id="testLlmSettingsBtn" class="ghost-button" type="button">测试连接</button>
+          </div>
+          <div class="config-status" id="llmSettingsStatus">模型配置未加载</div>
+        </section>
+      </aside>
+
+      <section class="workspace">
+        <div class="detail-header">
+          <div>
+            <p class="eyebrow dark" id="projectMeta">请选择或创建项目</p>
+            <h2 id="projectTitle">项目详情</h2>
+          </div>
+          <div class="detail-actions">
+            <span id="currentOutputSource" class="source-badge">来源：--</span>
+            <button id="generateDeliverableBtn" type="button" disabled>生成交付物</button>
+            <button id="refreshBtn" type="button" disabled>刷新详情</button>
+          </div>
+        </div>
+
+        <section id="globalStatusBanner" class="global-status-banner analyzing">
+          <div class="global-status-icon" aria-hidden="true">🟡</div>
+          <div>
+            <div class="global-status-kicker">AI Team Status</div>
+            <h2 id="globalStatusTitle">AI Team is analyzing the request...</h2>
+            <p id="globalStatusDescription">Create or select a project to watch the AI team move through planning, development, testing, and delivery.</p>
+          </div>
+        </section>
+
+        <div class="alert" id="alertBox" hidden></div>
+
+        <section class="panel">
+          <div class="section-heading">
+            <h2>任务进度统计</h2>
+          </div>
+          <div id="taskStats" class="stats-grid empty">暂无任务统计</div>
+        </section>
+
+        <section class="panel risk-panel" id="riskPanel">
+          <div class="section-heading">
+            <h2>Blocked 风险提示</h2>
+          </div>
+          <div id="blockedRisks" class="list empty">暂无 blocked 风险</div>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading">
+            <h2>团队对话历史</h2>
+          </div>
+          <div id="conversationLogs" class="timeline empty">暂无团队对话</div>
+        </section>
+
+        <section class="panel message-panel">
+          <div class="section-heading">
+            <h2>继续补充需求</h2>
+          </div>
+          <label for="projectMessageInput">多轮消息</label>
+          <textarea id="projectMessageInput" rows="4" disabled placeholder="选择项目后，可继续补充客户需求或项目变更"></textarea>
+          <div class="actions">
+            <button id="sendMessageBtn" type="button" disabled>发送给团队</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading">
+            <h2>任务列表</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>任务</th>
+                  <th>角色</th>
+                  <th>优先级</th>
+                  <th>工期</th>
+                  <th>状态</th>
+                </tr>
+              </thead>
+              <tbody id="taskTableBody">
+                <tr>
+                  <td colspan="5" class="empty-cell">暂无任务</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="two-column">
+          <div class="panel">
+            <div class="section-heading">
+              <h2>催办话术</h2>
+            </div>
+            <div id="followups" class="list empty">暂无催办话术</div>
+          </div>
+
+          <div class="panel">
+            <div class="section-heading">
+              <h2>周报</h2>
+            </div>
+            <div id="weeklyReport" class="report empty">暂无周报</div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading">
+            <h2>Debug Compare</h2>
+            <span id="qualityScore" class="score">--</span>
+          </div>
+          <div id="debugCompare" class="list empty">暂无评分</div>
+        </section>
+
+        <section class="panel deliverable-panel">
+          <div class="section-heading">
+            <h2>Agent Builder 交付物</h2>
+            <div class="actions compact-actions">
+              <label class="switch-row" for="runWorkspaceTests">
+                <input id="runWorkspaceTests" type="checkbox" />
+                <span>运行测试</span>
+              </label>
+              <button id="generateWorkspaceBtn" type="button" disabled>生成代码工作区</button>
+              <a id="downloadWorkspaceBtn" class="button-link disabled" href="#" download hidden>下载 ZIP</a>
+            </div>
+          </div>
+          <div id="deliverables" class="deliverable empty">选择项目后点击“生成交付物”</div>
+          <div id="workspaceResult" class="workspace-result empty">尚未生成代码工作区</div>
+        </section>
+      </section>
+    </main>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
